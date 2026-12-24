@@ -115,7 +115,7 @@
 </head>
 <body class="relative pb-24">
     <canvas id="snowCanvas"></canvas>
-    <audio id="chocoAudio" src="./assets/nothin-on-you.mp3" preload="auto" loop></audio>
+    <audio id="chocoAudio" src="./assets/nothin-on-you.mp3" preload="none" loop onerror="this.dataset.missing='1'"></audio>
     <div id="steam-layer" class="steam-layer" aria-hidden="true"></div>
 
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#1a070b] border border-dorado/60 text-dorado-claro text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
@@ -369,10 +369,17 @@
         const snowCtx = snowCanvas.getContext('2d');
         const bgFlakes = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2, s: 0.7 + Math.random() * 1.2 }));
         (function loopSnow() {
-            snowCanvas.width = innerWidth; snowCanvas.height = innerHeight;
+            snowCanvas.width = Math.max(1, innerWidth);
+            snowCanvas.height = Math.max(1, innerHeight);
             snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
             snowCtx.fillStyle = 'rgba(253,248,240,0.65)';
-            bgFlakes.forEach(f => { snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); snowCtx.fill(); f.y += f.s; if (f.y > snowCanvas.height) f.y = -5; });
+            bgFlakes.forEach(f => {
+                snowCtx.beginPath();
+                snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                snowCtx.fill();
+                f.y += f.s;
+                if (f.y > snowCanvas.height) f.y = -5;
+            });
             requestAnimationFrame(loopSnow);
         })();
 
@@ -399,6 +406,14 @@
             }
         }
 
+        function stopAutoplay() {
+            if (typeof state === 'undefined') return;
+            state.autoplay = false;
+            clearInterval(state.autoplayTimer);
+            const dot = document.getElementById('autoplay-dot');
+            if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-slate-400 mr-1';
+        }
+
         function switchSection(name) {
             document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
             document.getElementById('section-' + name).classList.add('active');
@@ -407,8 +422,10 @@
 
             if (name === 'expreso') {
                 document.body.classList.add('expreso-3d-active');
-                initPolar3DOnce();
-                resizePolar3D();
+                requestAnimationFrame(() => {
+                    initPolar3DOnce();
+                    resizePolar3D();
+                });
             } else {
                 document.body.classList.remove('expreso-3d-active');
                 stopAutoplay();
@@ -490,32 +507,32 @@
         document.getElementById('btnSlide')?.addEventListener('click', () => sliding = 20);
 
         /* =====================================================================
-           EXPRESO POLAR 3D — 5 FOTOS INTEGRADAS + NOTHIN' ON YOU
+           EXPRESO POLAR 3D — 4 FOTOS INTEGRADAS + NOTHIN' ON YOU
            ===================================================================== */
         const VAGONES = [
             {
                 id: 'cancha', codigo: 'Vagón 01', titulo: 'Cancha', xPos: 2.2, acento: 0x2b7de9,
                 postales: [
-                    { tipo: 'comparador', titulo: 'Carrera Universitaria', fotoReal: './foto2.jpeg', fotoIlustrada: './assets/ray-curly.png', pie: 'Compara tu foto real con la versión animada de cabello rizado.', reversoTitulo: 'Constancia', reversoNota: 'En la cancha y en cada meta, tu disciplina siempre inspira.' },
-                    { tipo: 'foto', titulo: '8:38 a.m. con medalla', src: './assets/maraton-838.jpg', pie: 'Mañanas frías, pero la mejor energía.', reversoTitulo: 'Madrugadas', reversoNota: 'Gracias por hacer que correr temprano valga la pena.' }
+                    { tipo: 'comparador', titulo: 'Carrera Universitaria', fotoReal: './foto1.jpg', fotoIlustrada: './foto1.jpg', pie: 'Compara tu foto real con la versión animada de cabello rizado.', reversoTitulo: 'Constancia', reversoNota: 'En la cancha y en cada meta, tu disciplina siempre inspira.' },
+                    { tipo: 'foto', titulo: '8:38 a.m. con medalla', src: './foto2.jpg', pie: 'Mañanas frías, pero la mejor energía.', reversoTitulo: 'Madrugadas', reversoNota: 'Gracias por hacer que correr temprano valga la pena.' }
                 ]
             },
             {
                 id: 'rutas', codigo: 'Vagón 02', titulo: 'Rutas', xPos: -5.4, acento: 0x6c1d2f,
                 postales: [
-                    { tipo: 'foto', titulo: 'Carrera con causa 5 Km', src: './foto2.jpeg',, pie: 'Otra ruta juntos, otra medalla.', reversoTitulo: 'Ritmo', reversoNota: 'Por muchas carreras más compartiendo el paso.' }
+                    { tipo: 'foto', titulo: 'Carrera con causa 5 Km', src: './foto3.jpg', pie: 'Otra ruta juntos, otra medalla.', reversoTitulo: 'Ritmo', reversoNota: 'Por muchas carreras más compartiendo el paso.' }
                 ]
             },
             {
                 id: 'risas', codigo: 'Vagón 03', titulo: 'Risas', xPos: -13.0, acento: 0xd4a64a,
                 postales: [
-                    { tipo: 'foto', titulo: 'Día de pista', src: './foto3.jpeg', pie: 'Sol, motores y buena compañía.', reversoTitulo: 'Improvisar', reversoNota: 'Los mejores planes siempre salen sin guion.' }
+                    { tipo: 'foto', titulo: 'Día de pista', src: './foto4.jpg', pie: 'Sol, motores y buena compañía.', reversoTitulo: 'Improvisar', reversoNota: 'Los mejores planes siempre salen sin guion.' }
                 ]
             },
             {
                 id: 'futuro', codigo: 'Vagón 04', titulo: 'Lo que viene', xPos: -20.6, acento: 0x8f2035,
                 postales: [
-                    { tipo: 'foto', titulo: 'En el espejo', src: './foto4.jpeg', pie: 'Sin prisa, disfrutando el camino.', reversoTitulo: '2027', reversoNota: 'Que el próximo año traiga aún más rutas por recorrer.' }
+                    { tipo: 'foto', titulo: 'En el espejo', src: './foto4.jpg', pie: 'Sin prisa, disfrutando el camino.', reversoTitulo: '2027', reversoNota: 'Que el próximo año traiga aún más rutas por recorrer.' }
                 ]
             }
         ];
@@ -524,7 +541,7 @@
             ctx: null, enabled: true,
             init() { if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) this.ctx = new C(); } if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); },
             playWhistle() { if (!this.enabled) return; this.init(); if (!this.ctx) return; const n = this.ctx.currentTime; [392, 493.88, 587.33].forEach((f, i) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, n); g.gain.setValueAtTime(0.05 / (i + 1), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 1.2); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 1.25); }); },
-            playBell() { if (!this.enabled) return; this.init(); if (!this.ctx) return; const n = this.ctx.currentTime; [1046.5, 2093, 3136].forEach((f, i) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.frequency.setValueAtTime(f, n); g.gain.setValueAtTime(0.12 / (i + 1), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 2); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 2.1); }); }
+            playBell() { if (!this.enabled) return; this.init(); if (!this.ctx) return; const n = this.ctx.currentTime; [1046.5, 2093, 3136].forEach((f, i) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, n); g.gain.setValueAtTime(0.12 / (i + 1), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 2); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 2.1); }); }
         };
 
         const state = { mode: 'ticket', currentStop: 0, currentPostcardIdx: 0, autoplay: false, autoplayTimer: null, visited: new Set(), dragActive: false, dragStartX: 0, camTargetX: 9.5, camTargetY: 4.2, camTargetZ: 15, lookTargetX: 6, lookTargetY: 2.2 };
@@ -534,24 +551,35 @@
         function resizePolar3D() {
             const stage = document.getElementById('polar-3d-stage');
             if (!renderer || !camera || !stage) return;
-            camera.aspect = stage.clientWidth / stage.clientHeight;
+            const w = Math.max(1, stage.clientWidth);
+            const h = Math.max(1, stage.clientHeight);
+            camera.aspect = w / h;
             camera.updateProjectionMatrix();
-            renderer.setSize(stage.clientWidth, stage.clientHeight);
+            renderer.setSize(w, h);
         }
 
         function initPolar3DOnce() {
             if (polarInitialized) return;
-            polarInitialized = true;
+            if (typeof THREE === 'undefined') {
+                showToast('No cargó Three.js (revisa conexión)');
+                return;
+            }
             const stage = document.getElementById('polar-3d-stage');
             const canvas3 = document.getElementById('scene-canvas');
-            renderer = new THREE.WebGLRenderer({ canvas: canvas3, antialias: true });
+            try {
+                renderer = new THREE.WebGLRenderer({ canvas: canvas3, antialias: true });
+            } catch (err) {
+                showToast('WebGL no disponible en este dispositivo');
+                return;
+            }
+            polarInitialized = true;
             renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-            renderer.setSize(stage.clientWidth, stage.clientHeight);
+            resizePolar3D();
 
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x060b18);
             scene.fog = new THREE.FogExp2(0x081024, 0.018);
-            camera = new THREE.PerspectiveCamera(48, stage.clientWidth / stage.clientHeight, 0.1, 220);
+            camera = new THREE.PerspectiveCamera(48, Math.max(1, stage.clientWidth) / Math.max(1, stage.clientHeight), 0.1, 220);
             camera.position.set(16, 7.5, 22);
 
             scene.add(new THREE.AmbientLight(0x8aa8e8, 0.55));
@@ -625,18 +653,20 @@
             (function animate3D() {
                 requestAnimationFrame(animate3D);
                 if (!document.body.classList.contains('expreso-3d-active')) return;
-                const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-                camera.position.x += (state.camTargetX - camera.position.x) * 0.06;
-                camera.position.y += (state.camTargetY - camera.position.y) * 0.06;
-                camera.position.z += (state.camTargetZ - camera.position.z) * 0.06;
-                camera.lookAt(state.lookTargetX, state.lookTargetY, 0);
-                trainGroup.position.y = Math.sin(t * 2.2) * 0.025;
-                if (bellSwing > 0.002) { bellGroup.rotation.z = Math.sin(t * 14) * bellSwing; bellSwing *= 0.965; } else bellGroup.rotation.z = Math.sin(t * 1.4) * 0.04;
-                smokeParticles.forEach((p, i) => { p.userData.life += dt * 1.1; if (p.userData.life > 4) p.userData.life = 0; const l = p.userData.life; p.position.set(12.3 - l * 1.6, 4.5 + l * 1.25, Math.sin(t + i) * 0.25); p.scale.setScalar(0.5 + l * 0.45); });
-                const pos = snowGeo.attributes.position;
-                for (let i = 0; i < snowCount; i++) { let y = pos.getY(i) - dt * 2; if (y < 0) y = 34; pos.setY(i, y); }
-                pos.needsUpdate = true;
-                renderer.render(scene, camera);
+                try {
+                    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+                    camera.position.x += (state.camTargetX - camera.position.x) * 0.06;
+                    camera.position.y += (state.camTargetY - camera.position.y) * 0.06;
+                    camera.position.z += (state.camTargetZ - camera.position.z) * 0.06;
+                    camera.lookAt(state.lookTargetX, state.lookTargetY, 0);
+                    trainGroup.position.y = Math.sin(t * 2.2) * 0.025;
+                    if (bellSwing > 0.002) { bellGroup.rotation.z = Math.sin(t * 14) * bellSwing; bellSwing *= 0.965; } else bellGroup.rotation.z = Math.sin(t * 1.4) * 0.04;
+                    smokeParticles.forEach((p, i) => { p.userData.life += dt * 1.1; if (p.userData.life > 4) p.userData.life = 0; const l = p.userData.life; p.position.set(12.3 - l * 1.6, 4.5 + l * 1.25, Math.sin(t + i) * 0.25); p.scale.setScalar(0.5 + l * 0.45); });
+                    const pos = snowGeo.attributes.position;
+                    for (let i = 0; i < snowCount; i++) { let y = pos.getY(i) - dt * 2; if (y < 0) y = 34; pos.setY(i, y); }
+                    pos.needsUpdate = true;
+                    renderer.render(scene, camera);
+                } catch (_) {}
             })();
             window.addEventListener('resize', resizePolar3D);
         }
@@ -676,14 +706,16 @@
             document.getElementById('pc-title').textContent = pc.titulo; document.getElementById('pc-caption').textContent = pc.pie;
             document.getElementById('pc-back-title').textContent = pc.reversoTitulo; document.getElementById('pc-back-note').textContent = pc.reversoNota;
             const slot = document.getElementById('pc-media-slot');
+            const fallback = `<div class="w-full h-full flex items-center justify-center text-xs text-amber-200/80 p-4 text-center">Foto no disponible</div>`;
             if (pc.tipo === 'comparador') {
-                slot.innerHTML = `<div class="compare-container w-full h-full"><img src="${pc.fotoIlustrada}" class="w-full h-full object-cover" /><div class="compare-overlay" id="cmp-ov"><img src="${pc.fotoReal}" class="w-full h-full object-cover" /></div><div class="compare-handle" id="cmp-hd"><div class="compare-knob">↔</div></div><input type="range" min="5" max="95" value="50" class="compare-range" id="cmp-rg" /></div>`;
+                slot.innerHTML = `<div class="compare-container w-full h-full"><img src="${pc.fotoIlustrada}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, "\\'")}'" /><div class="compare-overlay" id="cmp-ov"><img src="${pc.fotoReal}" class="w-full h-full object-cover" /></div><div class="compare-handle" id="cmp-hd"><div class="compare-knob">↔</div></div><input type="range" min="5" max="95" value="50" class="compare-range" id="cmp-rg" /></div>`;
                 const rg = document.getElementById('cmp-rg'); rg.oninput = e => { document.getElementById('cmp-ov').style.width = e.target.value + '%'; document.getElementById('cmp-hd').style.left = e.target.value + '%'; };
-            } else slot.innerHTML = `<img src="${pc.src}" alt="${pc.titulo}" class="w-full h-full object-cover" />`;
+            } else {
+                slot.innerHTML = `<img src="${pc.src}" alt="${pc.titulo}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, "\\'")}'" />`;
+            }
         }
 
         function closePostcards() { document.getElementById('postcard-overlay').classList.add('hidden'); state.mode = 'train'; state.camTargetZ = 10.6; }
-        function stopAutoplay() { state.autoplay = false; clearInterval(state.autoplayTimer); document.getElementById('autoplay-dot').className = 'inline-block w-2 h-2 rounded-full bg-slate-400 mr-1'; }
         function toggleAutoplay() {
             state.autoplay = !state.autoplay;
             document.getElementById('autoplay-dot').className = state.autoplay ? 'inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1' : 'inline-block w-2 h-2 rounded-full bg-slate-400 mr-1';
@@ -729,8 +761,16 @@
             document.getElementById('chocoCoupon').classList.toggle('hidden', !cocoaActive);
             document.getElementById('chocoTrackBadge').classList.toggle('hidden', !cocoaActive);
             const audio = document.getElementById('chocoAudio');
-            if (cocoaActive) { audio.volume = 0.65; audio.play().catch(() => showToast('Toca de nuevo para iniciar el audio')); e.currentTarget.textContent = '☕ Apagar vapor'; }
-            else { audio.pause(); e.currentTarget.textContent = '☕ Servir chocolate caliente'; }
+            if (cocoaActive) {
+                if (audio && audio.dataset.missing !== '1') {
+                    audio.volume = 0.65;
+                    audio.play().catch(() => showToast('Toca de nuevo para iniciar el audio'));
+                }
+                e.currentTarget.textContent = '☕ Apagar vapor';
+            } else {
+                if (audio && !audio.paused) audio.pause();
+                e.currentTarget.textContent = '☕ Servir chocolate caliente';
+            }
         });
 
         renderRouteDots();
