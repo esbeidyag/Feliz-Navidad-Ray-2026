@@ -36,9 +36,8 @@
                 }
             }
         }
-    </script>
-
-    <style>
+      </script>
+ <style>
         body {
             background: radial-gradient(circle at top center, #6c1d2f 0%, #3a0812 40%, #120608 100%);
             background-attachment: fixed;
