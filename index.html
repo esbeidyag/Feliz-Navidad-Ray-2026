@@ -9,9 +9,11 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -32,6 +34,8 @@
                     },
                     fontFamily: {
                         serif: ['"Playfair Display"', 'serif'],
+                        display: ['"Cinzel"', 'serif'],
+                        script: ['"Great Vibes"', 'cursive'],
                         sans: ['"Inter"', 'sans-serif']
                     }
                 }
@@ -48,6 +52,7 @@
             overflow-x: hidden;
             min-height: 100vh;
         }
+        body.expreso-3d-active { overflow: hidden; }
 
         /* Canvas de nieve sutil en el fondo */
         #snowCanvas {
@@ -121,95 +126,119 @@
             80% { transform: scale(1.03) rotate(3deg); }
         }
 
-        /* Boleto Dorado */
-        .golden-ticket {
-            background: linear-gradient(135deg, #b88a1e 0%, #f3e5ab 28%, #d4af37 52%, #fff3c4 75%, #9f7314 100%);
-            color: #2b1804;
-            border: 2px solid #fff3c4;
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 28px rgba(212, 175, 55, 0.35);
+        /* Escenario Expreso Polar 3D */
+        #polar-3d-stage {
             position: relative;
+            width: 100%;
+            height: 74vh;
+            min-height: 520px;
+            border-radius: 24px;
             overflow: hidden;
-            transition: transform 0.4s ease, opacity 0.6s ease;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            background: #060b18;
+        }
+        #scene-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+        .glass-panel {
+            background: rgba(9, 15, 32, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 228, 160, 0.28);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #d4a64a, #f8e09b 52%, #b57e22);
+            color: #2c1603;
+        }
+        .btn-wine {
+            background: linear-gradient(135deg, #610808, #6c1d2f);
+            color: #fff4df;
+            border: 1px solid rgba(255, 224, 150, 0.35);
+        }
+
+        .ticket-stage { perspective: 1200px; }
+        .golden-ticket {
+            position: relative;
+            width: min(92vw, 540px);
+            min-height: 235px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #b88427 0%, #f7da84 24%, #c9922c 48%, #ffe9ad 72%, #8e5f15 100%);
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.72), 0 0 32px rgba(212, 166, 74, 0.35);
+            transform-style: preserve-3d;
+            transition: transform 0.14s ease-out, opacity 0.8s ease;
+            overflow: hidden;
         }
         .golden-ticket::before {
             content: "";
             position: absolute;
-            inset: 8px;
-            border: 1.5px dashed rgba(61, 34, 6, 0.55);
-            border-radius: 10px;
+            inset: 10px;
+            border: 2px dashed rgba(97, 8, 8, 0.58);
+            border-radius: 12px;
             pointer-events: none;
         }
-        .ticket-punch-mark {
-            position: absolute;
-            width: 34px;
-            height: 34px;
+        .golden-ticket.punched { animation: ticketPunch 0.9s forwards ease-in-out; }
+        @keyframes ticketPunch {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.03); }
+            100% { transform: translateY(80vh) rotateX(30deg) scale(0.75); opacity: 0; }
+        }
+        .punch-hole {
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
-            background: #1a060a;
-            box-shadow: inset 0 0 8px rgba(0,0,0,0.9);
+            background: #060b18;
+            border: 2px solid rgba(97, 8, 8, 0.55);
             transform: scale(0);
-            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-            z-index: 20;
+            transition: transform 0.25s ease;
         }
-        .golden-ticket.punched .ticket-punch-mark {
-            transform: scale(1);
-        }
+        .golden-ticket.punched .punch-hole { transform: scale(1); }
 
-        /* Humo suave de la locomotora */
-        .train-smoke {
-            position: absolute;
-            border-radius: 9999px;
-            background: rgba(243, 229, 171, 0.32);
-            filter: blur(5px);
-            animation: smokePuff 2.8s infinite ease-out;
-        }
-        @keyframes smokePuff {
-            0% { transform: translate(0, 0) scale(0.5); opacity: 0.7; }
-            100% { transform: translate(-40px, -55px) scale(2.1); opacity: 0; }
-        }
-
-        /* Vagón activo */
-        .wagon-card {
-            transition: all 0.35s cubic-bezier(0.34, 1.26, 0.64, 1);
-        }
-        .wagon-card.active-wagon {
-            transform: translateY(-6px) scale(1.03);
-            box-shadow: 0 0 28px rgba(212, 175, 55, 0.48);
-            border-color: #f3e5ab;
-        }
-
-        /* Postal desplegable */
-        .postcard-reveal {
-            animation: zoomFromWindow 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        @keyframes zoomFromWindow {
-            from { opacity: 0; transform: scale(0.9) translateY(14px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-
-        /* Slider Antes/Después */
-        .ba-container {
+        .postcard-scene { perspective: 1400px; }
+        .postcard-card {
             position: relative;
-            overflow: hidden;
-            border-radius: 14px;
-            user-select: none;
+            width: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .ba-after {
-            position: absolute;
+        .postcard-card.flipped { transform: rotateY(180deg); }
+        .postcard-face { backface-visibility: hidden; }
+        .postcard-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+
+        .steam-layer {
+            position: fixed;
             inset: 0;
-            overflow: hidden;
-            clip-path: inset(0 0 0 50%);
-        }
-        .ba-handle {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 50%;
-            width: 3px;
-            background: #f3e5ab;
-            box-shadow: 0 0 10px rgba(243, 229, 171, 0.9);
             pointer-events: none;
+            z-index: 45;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.8s ease;
         }
-        .ba-knob {
+        .steam-layer.active { opacity: 1; }
+        .steam-puff {
+            position: absolute;
+            bottom: -80px;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 244, 225, 0.35) 0%, rgba(255, 244, 225, 0) 70%);
+            filter: blur(18px);
+            animation: riseSteam 5.5s infinite ease-in-out;
+        }
+        @keyframes riseSteam {
+            0% { transform: translateY(0) scale(0.7); opacity: 0; }
+            20% { opacity: 0.7; }
+            100% { transform: translateY(-95vh) translateX(40px) scale(2.1); opacity: 0; }
+        }
+
+        .compare-container { position: relative; overflow: hidden; border-radius: 12px; touch-action: none; }
+        .compare-overlay { position: absolute; inset: 0; overflow: hidden; width: 50%; }
+        .compare-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #ffe7a3; pointer-events: none; }
+        .compare-knob {
             position: absolute;
             top: 50%;
             left: 50%;
@@ -217,55 +246,27 @@
             width: 34px;
             height: 34px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #f3e5ab, #d4af37);
-            color: #120608;
+            background: linear-gradient(135deg, #f7da84, #b57e22);
+            color: #2c1603;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+            font-weight: 700;
         }
+        .compare-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 5; }
 
-        /* Vapor chocolate caliente */
-        .steam {
-            position: absolute;
-            bottom: 100%;
-            width: 8px;
-            height: 32px;
-            border-radius: 999px;
-            background: rgba(255, 250, 240, 0.6);
-            filter: blur(4px);
-            opacity: 0;
+        .spark {
+            position: fixed;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 60;
+            animation: sparkBurst 1.1s forwards ease-out;
         }
-        .steam-active .steam {
-            animation: riseSteam 2.4s infinite ease-in-out;
-        }
-        .steam-active .steam:nth-child(1) { left: 26%; animation-delay: 0s; }
-        .steam-active .steam:nth-child(2) { left: 48%; animation-delay: 0.7s; }
-        .steam-active .steam:nth-child(3) { left: 70%; animation-delay: 1.3s; }
-        @keyframes riseSteam {
-            0% { transform: translateY(0) scaleX(1); opacity: 0; }
-            35% { opacity: 0.85; }
-            100% { transform: translateY(-48px) scaleX(1.8); opacity: 0; }
-        }
-
-        /* Campana de plata */
-        .silver-bell {
-            color: #e5e7eb;
-            filter: drop-shadow(0 0 18px rgba(243, 229, 171, 0.45));
-            transition: transform 0.2s ease;
-            transform-origin: top center;
-        }
-        .silver-bell.ringing {
-            animation: ringBell 0.9s ease-in-out;
-        }
-        @keyframes ringBell {
-            0%, 100% { transform: rotate(0deg); }
-            15% { transform: rotate(18deg); }
-            30% { transform: rotate(-16deg); }
-            45% { transform: rotate(12deg); }
-            60% { transform: rotate(-9deg); }
-            75% { transform: rotate(5deg); }
+        @keyframes sparkBurst {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.1); opacity: 0; }
         }
 
         /* Confeti / chispas doradas */
@@ -301,6 +302,8 @@
 
     <!-- Fondo de nieve sutil -->
     <canvas id="snowCanvas"></canvas>
+    <audio id="chocoAudio" src="./assets/nothin-on-you.mp3" preload="none" loop onerror="this.dataset.missing='1'"></audio>
+    <div id="steam-layer" class="steam-layer" aria-hidden="true"></div>
 
     <!-- Notificación Toast -->
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#1a070b] border border-dorado/60 text-dorado-claro text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
@@ -487,202 +490,147 @@
         </section>
 
         <!-- =======================================================
-             3. EL EXPRESO DE NAVIDAD (3 TIEMPOS, 10 FOTOS)
+             3. EL EXPRESO POLAR 3D (REEMPLAZO AISLADO)
         ======================================================== -->
         <section id="section-expreso" class="section-panel">
+            <div id="polar-3d-stage">
+                <canvas id="scene-canvas" aria-label="Escena 3D del Expreso Polar"></canvas>
 
-            <!-- TIEMPO 1: EL BOLETO DORADO -->
-            <div id="ticketGate" class="gold-card rounded-3xl p-6 sm:p-10 max-w-2xl mx-auto text-center transition-opacity duration-500">
-                <p class="text-xs uppercase tracking-[0.25em] text-dorado/80 mb-2">Expreso del Polo Norte • 2026</p>
-                <h2 class="font-serif text-2xl sm:text-3xl text-dorado-claro mb-3">El Boleto Dorado</h2>
-                <p class="text-xs sm:text-sm text-crema/75 max-w-md mx-auto mb-7">
-                    Al perforar tu boleto abordarás una noche nevada donde tú controlas el tren parada por parada.
-                </p>
-
-                <div id="goldenTicketCard" onclick="punchTicket()" class="golden-ticket max-w-md mx-auto rounded-2xl p-6 sm:p-7 cursor-pointer hover:scale-[1.02] transition-transform text-left">
-                    <div class="ticket-punch-mark top-3 right-12"></div>
-                    <div class="flex justify-between items-start border-b border-[#3d2206]/30 pb-3 mb-4">
-                        <div>
-                            <p class="text-[10px] uppercase tracking-[0.2em] font-bold opacity-80">Pase de Primera Clase</p>
-                            <h3 class="font-serif text-2xl sm:text-3xl font-bold leading-tight">EL EXPRESO</h3>
-                        </div>
-                        <i class="fa-solid fa-train text-2xl opacity-80"></i>
+                <!-- Controles superiores internos -->
+                <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
+                    <div class="pointer-events-auto glass-panel rounded-full px-3.5 py-1.5 flex items-center gap-2 text-xs font-display tracking-widest text-amber-100">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span> EXPRESO POLAR 3D
                     </div>
-                    <div class="flex justify-between items-end">
-                        <div>
-                            <p class="text-[10px] uppercase tracking-wider font-semibold opacity-75">Pasajero Especial</p>
-                            <p class="font-serif text-2xl font-bold tracking-wide">RAY</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-[10px] uppercase tracking-wider font-semibold opacity-75">Palabra Secreta</p>
-                            <p class="font-mono text-base font-bold tracking-[0.18em] bg-[#3d2206]/10 px-2.5 py-0.5 rounded">CREER / TRY</p>
-                        </div>
-                    </div>
-                    <div class="mt-5 pt-3 border-t border-[#3d2206]/30 flex justify-between items-center text-[11px] font-semibold">
-                        <span>N.º 33 • Ida al Polo Norte</span>
-                        <span id="ticketCtaText" class="underline">Perforar boleto ✂️</span>
-                    </div>
-                </div>
-
-                <button onclick="punchTicket()" class="gold-btn mt-7 px-7 py-3 rounded-full font-semibold text-sm inline-flex items-center gap-2">
-                    <i class="fa-solid fa-ticket"></i> Perforar boleto
-                </button>
-            </div>
-
-            <!-- TIEMPO 2: EL TREN INTERACTIVO EN MARCHA -->
-            <div id="trainScene" class="hidden space-y-6">
-                <div class="gold-card rounded-3xl p-5 sm:p-7 overflow-hidden">
-                    <!-- Barra superior: Mapa de ruta + Modo viaje automático -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                        <div>
-                            <p class="text-[11px] uppercase tracking-[0.2em] text-dorado font-semibold">Mapa de Ruta • 4 Paradas</p>
-                            <h3 class="font-serif text-xl sm:text-2xl text-dorado-claro">El Tren de los Recuerdos</h3>
-                        </div>
-                        <button id="autoTripBtn" onclick="toggleAutoTrip()" class="px-4 py-2 rounded-full text-xs font-semibold border border-dorado/50 bg-vino-oscuro text-dorado-claro hover:bg-dorado/20 transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-play"></i> <span>Modo viaje automático</span>
+                    <div class="pointer-events-auto flex items-center gap-2">
+                        <button id="btn-autoplay" type="button" class="hidden glass-panel rounded-full px-3 py-1.5 text-xs text-amber-100">
+                            <span id="autoplay-dot" class="inline-block w-2 h-2 rounded-full bg-slate-400 mr-1"></span>Auto
                         </button>
-                    </div>
-
-                    <!-- Progreso visible en la vía (puntos luminosos sin spoilers) -->
-                    <div class="relative flex items-center justify-between max-w-md mx-auto mb-7 px-2">
-                        <div class="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-1 bg-dorado/20 rounded-full"></div>
-                        <div id="routeProgressLine" class="absolute left-4 top-1/2 -translate-y-1/2 h-1 bg-dorado rounded-full transition-all duration-500" style="width: 0%;"></div>
-                        <button onclick="selectWagon(0)" class="route-dot relative z-10 w-6 h-6 rounded-full bg-dorado border-2 border-crema shadow-[0_0_12px_rgba(243,229,171,0.9)] transition" title="Parada 1"></button>
-                        <button onclick="selectWagon(1)" class="route-dot relative z-10 w-5 h-5 rounded-full bg-vino-oscuro border-2 border-dorado/50 transition" title="Parada 2"></button>
-                        <button onclick="selectWagon(2)" class="route-dot relative z-10 w-5 h-5 rounded-full bg-vino-oscuro border-2 border-dorado/50 transition" title="Parada 3"></button>
-                        <button onclick="selectWagon(3)" class="route-dot relative z-10 w-5 h-5 rounded-full bg-vino-oscuro border-2 border-dorado/50 transition" title="Parada 4"></button>
-                        <button onclick="openNorthPoleClosure()" class="relative z-10 w-7 h-7 rounded-full bg-vino-oscuro border-2 border-dorado/70 text-dorado-claro text-[10px] flex items-center justify-center hover:bg-dorado hover:text-vino-oscuro transition" title="Polo Norte">
-                            <i class="fa-solid fa-bell"></i>
-                        </button>
-                    </div>
-
-                    <!-- Escena nocturna del tren sobre la vía -->
-                    <div class="relative rounded-2xl border border-dorado/30 bg-gradient-to-b from-[#070b1a] via-[#171225] to-[#0b060a] pt-10 pb-6 px-3 overflow-x-auto">
-                        <!-- Luna -->
-                        <div class="w-10 h-10 rounded-full bg-crema shadow-[0_0_24px_#f3e5ab] absolute top-4 right-6 opacity-90"></div>
-
-                        <!-- Fila del Tren: 4 Vagones + Locomotora -->
-                        <div id="trainTrackRow" class="flex items-end gap-2.5 min-w-[720px] justify-center relative z-10 pb-3">
-                            <!-- Generado por JS -->
-                        </div>
-
-                        <!-- Rieles -->
-                        <div class="min-w-[720px] h-2 bg-gradient-to-r from-dorado/40 via-dorado-claro/80 to-dorado/40 rounded-full shadow-[0_0_12px_rgba(212,175,55,0.4)]"></div>
-                    </div>
-
-                    <!-- Controles del Tren -->
-                    <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
-                        <button onclick="moveTrain(-1)" class="px-4 py-2 rounded-full bg-vino-oscuro border border-dorado/40 text-dorado-claro text-xs sm:text-sm hover:border-dorado transition flex items-center gap-2">
-                            <i class="fa-solid fa-arrow-left"></i> Vagón anterior
-                        </button>
-                        <button onclick="openWagonModal(activeWagonIdx)" class="gold-btn px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2">
-                            <i class="fa-solid fa-door-open"></i> Entrar al <span id="activeWagonBtnLabel">Vagón 01</span>
-                        </button>
-                        <button onclick="moveTrain(1)" class="px-4 py-2 rounded-full bg-vino-oscuro border border-dorado/40 text-dorado-claro text-xs sm:text-sm hover:border-dorado transition flex items-center gap-2">
-                            Siguiente vagón <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                    </div>
-                    <p class="text-center text-[11px] text-crema/50 mt-3">
-                        Toca cualquier vagón para detener el tren o usa las flechas. Toca la locomotora o la campana para ir al Polo Norte.
-                    </p>
-                </div>
-
-                <!-- TIEMPO 3: REVELADO SECUENCIAL DE POSTALES (DENTRO DE CADA PARADA) -->
-                <div id="wagonPostcardView" class="hidden gold-card rounded-3xl p-6 sm:p-8 max-w-2xl mx-auto postcard-reveal">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dorado/25 pb-3 mb-5">
-                        <div>
-                            <span id="pcWagonBadge" class="text-[11px] uppercase tracking-[0.2em] text-dorado font-semibold">Vagón 01 — Cancha</span>
-                            <h4 id="pcPhotoTitle" class="font-serif text-xl sm:text-2xl text-dorado-claro">Foto 1</h4>
-                        </div>
-                        <span id="pcStepCounter" class="text-xs px-3 py-1 rounded-full bg-dorado/15 border border-dorado/40 text-dorado-claro">1 / 3</span>
-                    </div>
-
-                    <!-- Vista normal de foto -->
-                    <div id="pcStandardMedia" class="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden bg-[#14080b] border border-dorado/35 mb-4">
-                        <img id="pcMainImg" src="" alt="Foto del vagón" class="w-full h-full object-cover">
-                        <label class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-vino/90 border border-dorado/60 text-dorado-claro text-xs cursor-pointer hover:bg-dorado hover:text-vino-oscuro transition shadow-lg flex items-center gap-1.5">
-                            <i class="fa-solid fa-camera"></i> Subir / cambiar foto
-                            <input type="file" accept="image/*" class="hidden" onchange="uploadActivePostcardPhoto(event)">
-                        </label>
-                    </div>
-
-                    <!-- Vista Slider Antes/Después (solo Foto 1 del Vagón 01 — Cancha) -->
-                    <div id="pcCompareMedia" class="hidden mb-4">
-                        <div class="flex flex-wrap justify-end gap-2 mb-2">
-                            <label class="text-[11px] px-2.5 py-1 rounded-full bg-vino-oscuro border border-dorado/40 text-crema cursor-pointer hover:border-dorado">
-                                <i class="fa-solid fa-upload mr-1"></i> Foto Real
-                                <input type="file" accept="image/*" class="hidden" onchange="updateCompareImage('before', event)">
-                            </label>
-                            <label class="text-[11px] px-2.5 py-1 rounded-full bg-vino-oscuro border border-dorado/40 text-crema cursor-pointer hover:border-dorado">
-                                <i class="fa-solid fa-upload mr-1"></i> Personaje Ilustrado
-                                <input type="file" accept="image/*" class="hidden" onchange="updateCompareImage('after', event)">
-                            </label>
-                        </div>
-                        <div class="ba-container w-full h-72 sm:h-80 bg-[#14080b] border border-dorado/40">
-                            <img id="baBeforeImg" src="https://placehold.co/900x520/261015/f3e5ab?text=Sube+la+Foto+Real+de+Ray" alt="Foto real" class="w-full h-full object-cover">
-                            <div class="ba-after" id="baAfterWrap">
-                                <img id="baAfterImg" src="https://placehold.co/900x520/0d2438/67e8f9?text=Personaje+Ilustrado+%2333" alt="Personaje ilustrado" class="w-full h-full object-cover">
-                            </div>
-                            <div class="ba-handle" id="baHandle">
-                                <div class="ba-knob"><i class="fa-solid fa-left-right"></i></div>
-                            </div>
-                            <input type="range" min="0" max="100" value="50" id="baSlider" oninput="moveCompareSlider(this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-10">
-                        </div>
-                        <p class="text-[11px] text-crema/55 text-center mt-1.5">Desliza para comparar la foto real con el personaje animado.</p>
-                    </div>
-
-                    <p id="pcNote" class="font-serif italic text-base sm:text-lg text-crema/90 text-center my-4 px-2 leading-relaxed"></p>
-
-                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
-                        <button onclick="backToTrain()" class="px-5 py-2.5 rounded-full border border-dorado/40 text-crema/85 text-xs sm:text-sm hover:bg-dorado/10 transition flex items-center gap-2">
-                            <i class="fa-solid fa-train"></i> Volver al tren
-                        </button>
-                        <button id="pcNextBtn" onclick="nextPostcardPhoto()" class="gold-btn px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2">
-                            Siguiente foto <i class="fa-solid fa-arrow-right"></i>
+                        <button id="btn-audio" type="button" class="glass-panel rounded-full px-3 py-1.5 text-xs text-amber-100">
+                            <span id="audio-icon">🔊</span> <span id="audio-label" class="hidden sm:inline">Audio</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- CIERRE EN EL POLO NORTE: CAMPANA DE PLATA + CABINA DE CHOCOLATE -->
-                <div id="northPoleClosure" class="hidden space-y-6">
-                    <!-- Campana de Plata -->
-                    <div class="gold-card rounded-3xl p-7 sm:p-10 text-center border-2 border-dorado/45">
-                        <span class="text-[11px] uppercase tracking-[0.25em] text-dorado font-semibold">Llegada al Polo Norte</span>
-                        <h3 class="font-serif text-2xl sm:text-4xl gold-text-gradient font-bold mt-1 mb-2">La Campana de Plata</h3>
-                        <p class="text-xs sm:text-sm text-crema/80 max-w-md mx-auto mb-7">
-                            "Solo suena para los que creen..." Tócala para escucharla, llenar la noche de chispas doradas y abrir tu carta de Navidad.
-                        </p>
-                        <button onclick="ringSilverBell()" class="group inline-flex flex-col items-center cursor-pointer focus:outline-none">
-                            <i id="silverBellIcon" class="fa-solid fa-bell silver-bell text-7xl sm:text-8xl mb-4 group-hover:scale-105 transition-transform"></i>
-                            <span class="gold-btn px-7 py-3 rounded-full font-semibold text-sm">
-                                Tocar la Campana ✨
-                            </span>
-                        </button>
-                    </div>
-
-                    <!-- Cabina de Chocolate Caliente -->
-                    <div class="gold-card rounded-3xl p-6 sm:p-9 text-center">
-                        <span class="text-[11px] uppercase tracking-[0.2em] text-dorado font-semibold">Cabina del Conductor</span>
-                        <h3 class="font-serif text-2xl sm:text-3xl text-dorado-claro mt-1 mb-2">Chocolate Caliente y Música</h3>
-                        <p class="text-xs sm:text-sm text-crema/75 max-w-md mx-auto mb-6">
-                            Sirve una taza caliente mientras la nieve cae suavemente y suena nuestra canción.
-                        </p>
-                        <div class="flex flex-col items-center justify-center mb-6">
-                            <div id="chocolateMug" class="relative w-24 h-20 bg-gradient-to-b from-[#6c1d2f] to-[#3a0812] rounded-b-3xl rounded-t-md border-2 border-dorado/60 flex items-center justify-center shadow-xl mt-6">
-                                <div class="steam"></div>
-                                <div class="steam"></div>
-                                <div class="steam"></div>
-                                <div class="absolute -right-5 top-3 w-6 h-11 border-4 border-dorado/60 rounded-r-full"></div>
-                                <i class="fa-solid fa-heart text-dorado-claro/80 text-xl"></i>
+                <!-- Acto 1: Boleto Dorado -->
+                <div id="ticket-screen" class="absolute inset-0 z-20 flex flex-col items-center justify-center px-4 bg-[#060b18]/80 transition-opacity duration-700">
+                    <div class="ticket-stage w-full flex justify-center">
+                        <div id="golden-ticket" class="golden-ticket p-6 flex flex-col justify-between text-[#3a1f07]">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="text-[11px] font-semibold tracking-[0.24em] uppercase text-[#610808]">24 de Diciembre</p>
+                                    <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-[#2c1504]">EXPRESO POLAR</h3>
+                                    <p class="text-xs font-semibold tracking-[0.14em] uppercase text-[#6c1d2f]">PASAJE ESPECIAL PARA RAY</p>
+                                </div>
+                                <div class="punch-hole" id="punch-hole"></div>
                             </div>
-                            <div class="w-32 h-2.5 bg-dorado/30 rounded-full mt-1"></div>
+                            <div class="my-3 border-y border-[#610808]/35 py-2 flex justify-between text-[11px] font-medium uppercase">
+                                <span>Destino: Polo Norte</span><span>Válido: CREER / TRY</span><span>N.º 33</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-xs italic text-[#4a280a]">“Lo que cuenta es decidir subir.”</span>
+                                <button id="btn-punch" type="button" class="btn-wine rounded-full px-5 py-2 text-xs font-semibold uppercase">Perforar boleto</button>
+                            </div>
                         </div>
-                        <button onclick="serveHotChocolate()" class="gold-btn px-7 py-3 rounded-full font-semibold text-sm inline-flex items-center gap-2">
-                            <i class="fa-solid fa-mug-hot"></i> Servir chocolate
-                        </button>
-                        <p id="chocolateMsg" class="text-xs text-dorado-claro/90 mt-4 hidden">
-                            ☕ ¡Chocolate servido! Disfruta el calor, la nieve y nuestra canción.
-                        </p>
+                    </div>
+                </div>
+
+                <!-- Acto 2: HUD Tren -->
+                <div id="train-hud" class="hidden absolute inset-x-0 bottom-3 z-20 px-4 pointer-events-none">
+                    <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+                            <div class="glass-panel rounded-2xl px-4 py-2">
+                                <p id="hud-wagon-code" class="text-[10px] tracking-[0.2em] uppercase text-amber-300">Locomotora</p>
+                                <h3 id="hud-wagon-title" class="font-display text-sm sm:text-base text-amber-50">En marcha por el bosque nevado</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button id="btn-prev" type="button" class="glass-panel rounded-full w-9 h-9 text-amber-200">←</button>
+                                <button id="btn-open-wagon" type="button" class="btn-gold rounded-full px-4 py-2 text-xs font-semibold">Abrir parada</button>
+                                <button id="btn-next" type="button" class="glass-panel rounded-full w-9 h-9 text-amber-200">→</button>
+                            </div>
+                        </div>
+                        <div class="pointer-events-auto glass-panel rounded-full px-5 py-2.5 relative">
+                            <div class="absolute left-8 right-8 top-1/2 -translate-y-1/2 h-[2px] bg-amber-200/20"></div>
+                            <div id="route-progress-fill" class="absolute left-8 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-amber-300 to-rose-400 transition-all duration-500" style="width:0%"></div>
+                            <div id="route-dots" class="relative z-10 flex items-center justify-between"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acto 3: Postales -->
+                <div id="postcard-overlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+                    <div class="w-full max-w-lg flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p id="pc-wagon-badge" class="text-[11px] uppercase tracking-[0.2em] text-amber-300 font-semibold"></p>
+                                <h3 id="pc-wagon-title" class="font-display text-lg text-amber-50"></h3>
+                            </div>
+                            <span id="pc-counter" class="glass-panel rounded-full px-3 py-1 text-xs text-amber-100"></span>
+                        </div>
+                        <div class="postcard-scene">
+                            <div id="postcard-card" class="postcard-card">
+                                <div class="postcard-face glass-panel rounded-2xl p-4">
+                                    <div id="pc-media-slot" class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#0a1326] border border-amber-200/20"></div>
+                                    <div class="mt-3 flex items-start justify-between gap-3">
+                                        <div>
+                                            <h4 id="pc-title" class="font-display text-sm text-amber-100"></h4>
+                                            <p id="pc-caption" class="text-xs text-amber-50/80 mt-0.5"></p>
+                                        </div>
+                                        <button id="btn-flip-front" type="button" class="shrink-0 rounded-full border border-amber-300/40 px-3 py-1 text-[11px] text-amber-200">Reverso</button>
+                                    </div>
+                                </div>
+                                <div class="postcard-face postcard-back glass-panel rounded-2xl p-6 flex flex-col justify-between bg-[#1b0c12]">
+                                    <div>
+                                        <p class="text-[11px] uppercase tracking-[0.22em] text-amber-300">Sello Postal</p>
+                                        <h4 id="pc-back-title" class="font-script text-3xl text-amber-200 mt-2"></h4>
+                                        <p id="pc-back-note" class="text-sm text-amber-50/90 mt-2"></p>
+                                    </div>
+                                    <button id="btn-flip-back" type="button" class="self-end rounded-full border border-amber-300/40 px-4 py-1.5 text-xs text-amber-200">Ver foto</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <button id="btn-back-train" type="button" class="glass-panel rounded-full px-4 py-1.5 text-xs text-amber-100">Volver al tren</button>
+                            <div class="flex gap-2">
+                                <button id="btn-prev-pc" type="button" class="glass-panel rounded-full px-3.5 py-1.5 text-xs text-amber-100">Anterior</button>
+                                <button id="btn-next-pc" type="button" class="btn-gold rounded-full px-4 py-1.5 text-xs font-semibold">Siguiente</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acto 4: Polo Norte -->
+                <div id="northpole-hud" class="hidden absolute inset-x-0 bottom-5 z-20 flex justify-center px-4">
+                    <div class="glass-panel rounded-2xl px-6 py-4 max-w-md text-center flex flex-col items-center gap-2.5">
+                        <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300">Polo Norte</p>
+                        <h3 class="font-display text-lg text-amber-50">La Campana de Plata</h3>
+                        <div class="flex gap-2">
+                            <button id="btn-ring-bell" type="button" class="btn-gold rounded-full px-5 py-2 text-xs font-semibold">Tocar la campana</button>
+                            <button id="btn-return-from-pole" type="button" class="glass-panel rounded-full px-4 py-2 text-xs text-amber-100">Volver</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Carta + Chocolate Caliente + Nothin' On You -->
+                <div id="letter-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+                    <div class="glass-panel max-w-xl w-full max-h-[85vh] overflow-y-auto rounded-3xl p-6 border border-amber-200/40 bg-[linear-gradient(160deg,rgba(97,8,8,0.5),rgba(9,15,32,0.95))]">
+                        <p class="text-[11px] uppercase tracking-[0.26em] text-amber-300 text-center">Feliz Navidad • 2026</p>
+                        <h3 class="font-script text-4xl text-amber-200 text-center mt-1">Para Ray</h3>
+                        <div class="mt-4 space-y-3 text-sm text-amber-50/90 leading-relaxed">
+                            <p>Admiro tu constancia en la cancha, tus madrugadas y la calma con la que haces más ligeros los días.</p>
+                            <p>Que el 2027 traiga nuevas rutas, más medallas y muchos chocolates calientes después de entrenar.</p>
+                        </div>
+                        <p id="chocoSteamPhrase" class="hidden mt-4 text-center font-serif italic text-dorado-claro">“Lo mejor del viaje no es el destino, es quién va en el vagón.”</p>
+                        <div id="chocoCoupon" class="hidden mt-3 rounded-xl border border-dashed border-dorado/70 bg-vino-claro/40 p-3 text-center text-xs">
+                            ☕ <strong>Vale 2027:</strong> Un chocolate caliente (o café) real después del próximo entreno.
+                        </div>
+                        <div id="chocoTrackBadge" class="hidden mt-3 text-center text-xs text-amber-200">
+                            🎵 Sonando: <strong>Nothin' On You — Bruno Mars</strong> (./assets/nothin-on-you.mp3)
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-amber-200/25 flex flex-wrap justify-center gap-2">
+                            <button id="btn-cocoa" type="button" class="btn-wine rounded-full px-5 py-2 text-xs font-semibold">☕ Servir chocolate caliente</button>
+                            <button id="btn-ring-again" type="button" class="glass-panel rounded-full px-4 py-2 text-xs text-amber-100">🔔 Sonar campana</button>
+                            <button id="btn-reboard" type="button" class="btn-gold rounded-full px-5 py-2 text-xs font-semibold">Volver a abordar</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -778,7 +726,7 @@
         ===================================================================== */
         const CONFIG_CANCION = {
             titulo: "Nuestra canción especial ❤️",
-            enlaceExterno: "https://open.spotify.com/" // Pega aquí tu link de Spotify o YouTube
+            enlaceExterno: "https://open.spotify.com/"
         };
 
         const CARTA_POR_DEFECTO = `Querido Ray,
@@ -807,49 +755,6 @@ Feliz Navidad ✨`;
             { categoria: "Plan 2027", texto: "Una escapada de fin de semana para descansar, reír y tomar mil fotos." }
         ];
 
-        // 4 Vagones de El Expreso (10 fotos en total: 3 + 2 + 3 + 2)
-        const WAGONS_DATA = [
-            {
-                code: "Vagón 01",
-                name: "Cancha",
-                icon: "fa-football",
-                mascot: true,
-                photos: [
-                    { id: "w1_p1", title: "De la cancha al dibujo #33", note: "Tu constancia en cada entreno merece su propia versión animada. ¡Desliza para comparar!", isCompare: true },
-                    { id: "w1_p2", title: "Día de partido", note: "El orgullo que da ver tu entrega y garra en cada jugada." },
-                    { id: "w1_p3", title: "Podio / Meta", note: "Cada medalla es el reflejo de todo tu esfuerzo silencioso." }
-                ]
-            },
-            {
-                code: "Vagón 02",
-                name: "Rutas",
-                icon: "fa-route",
-                photos: [
-                    { id: "w2_p1", title: "Entrenos y kilómetros", note: "Esos días que empiezan temprano y terminan con una gran sonrisa." },
-                    { id: "w2_p2", title: "Caminos compartidos", note: "Gracias por hacer que cada ruta valga la pena." }
-                ]
-            },
-            {
-                code: "Vagón 03",
-                name: "Risas",
-                icon: "fa-face-smile-beam",
-                photos: [
-                    { id: "w3_p1", title: "Risas espontáneas", note: "De esos momentos simples que se quedan guardados para siempre." },
-                    { id: "w3_p2", title: "Buena compañía", note: "Cualquier plan mejora en cuanto estamos platicando." },
-                    { id: "w3_p3", title: "Recuerdo 2026", note: "Un instante favorito de este año que quiero repetir." }
-                ]
-            },
-            {
-                code: "Vagón 04",
-                name: "Lo que viene",
-                icon: "fa-star",
-                photos: [
-                    { id: "w4_p1", title: "Metas 2027", note: "Que el próximo año traiga nuevos podios, aprendizajes y mucha salud." },
-                    { id: "w4_p2", title: "Próxima parada", note: "Por todas las aventuras y fotos que todavía nos faltan por vivir." }
-                ]
-            }
-        ];
-
         /* =====================================================================
            UTILIDADES Y AUDIO (Web Audio API para silbato y campana)
         ===================================================================== */
@@ -874,6 +779,19 @@ Feliz Navidad ✨`;
             activeTab.classList.add('bg-dorado', 'text-vino-oscuro', 'shadow-lg', 'border-dorado/40');
 
             if (sectionId === 'juego') resizeGameCanvas();
+
+            if (sectionId === 'expreso') {
+                document.body.classList.add('expreso-3d-active');
+                requestAnimationFrame(() => {
+                    initPolar3DOnce();
+                    resizePolar3D();
+                });
+            } else {
+                document.body.classList.remove('expreso-3d-active');
+                if (typeof stopAutoplay === 'function') stopAutoplay();
+                const chocoAudio = document.getElementById('chocoAudio');
+                if (chocoAudio && !chocoAudio.paused) chocoAudio.pause();
+            }
         }
 
         function playTrainWhistle() {
@@ -929,6 +847,23 @@ Feliz Navidad ✨`;
             }
         }
 
+        function burstSparks(x, y, count = 24) {
+            const colors = ['#ffe7a3', '#d4a64a', '#ffffff', '#f5c35b'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'spark';
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.background = colors[i % colors.length];
+                const a = (Math.PI * 2 * i) / count;
+                const d = 55 + Math.random() * 100;
+                el.style.setProperty('--tx', `${Math.cos(a) * d}px`);
+                el.style.setProperty('--ty', `${Math.sin(a) * d}px`);
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1100);
+            }
+        }
+
         /* =====================================================================
            FONDO DE NIEVE
         ===================================================================== */
@@ -941,7 +876,7 @@ Feliz Navidad ✨`;
             snowCanvas.width = window.innerWidth;
             snowCanvas.height = window.innerHeight;
         }
-        window.addEventListener('resize', () => { resizeSnow(); resizeGameCanvas(); });
+        window.addEventListener('resize', () => { resizeSnow(); resizeGameCanvas(); resizePolar3D(); });
         resizeSnow();
 
         for (let i = 0; i < 75; i++) {
@@ -1042,7 +977,7 @@ Feliz Navidad ✨`;
             document.getElementById('goalDisplay').textContent = lvl.goal;
             document.getElementById('scoreDisplay').textContent = score;
             document.getElementById('livesDisplay').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
-            document.getElementById('progressBar').style.width = `${Math.min(100, (score / 300) * 100)}%`;
+            document.getElementById('progressBar').style.width = Math.min(100, (score / lvl.goal) * 100) + '%';
         }
 
         function project(lane, z) {
@@ -1195,17 +1130,14 @@ Feliz Navidad ✨`;
             const bob = isSliding ? 14 : Math.abs(Math.cos(animFrame * 0.28)) * 3;
             const torsoY = y - 56 + bob;
 
-            // Piernas
             gCtx.strokeStyle = '#c68642'; gCtx.lineWidth = 9; gCtx.lineCap = 'round';
             gCtx.beginPath(); gCtx.moveTo(x - 10, torsoY + 34); gCtx.lineTo(x - 12, y - 6 + (isSliding ? 6 : stride)); gCtx.stroke();
             gCtx.beginPath(); gCtx.moveTo(x + 10, torsoY + 34); gCtx.lineTo(x + 12, y - 6 - (isSliding ? 6 : stride)); gCtx.stroke();
 
-            // Rodilleras negras
             gCtx.fillStyle = '#111827';
             gCtx.beginPath(); gCtx.ellipse(x - 11, torsoY + 43 + (isSliding ? 2 : stride * 0.35), 6.5, 5, 0, 0, Math.PI * 2); gCtx.fill();
             gCtx.beginPath(); gCtx.ellipse(x + 11, torsoY + 43 - (isSliding ? 2 : stride * 0.35), 6.5, 5, 0, 0, Math.PI * 2); gCtx.fill();
 
-            // Tacos azul / rojo / cian
             const drawCleat = (cx, cy) => {
                 gCtx.fillStyle = '#0f3460'; gCtx.fillRect(cx, cy, 13, 7);
                 gCtx.fillStyle = '#e11d48'; gCtx.fillRect(cx + 2, cy, 5, 4);
@@ -1214,11 +1146,9 @@ Feliz Navidad ✨`;
             drawCleat(x - 18, y - 8 + (isSliding ? 6 : stride));
             drawCleat(x + 5, y - 8 - (isSliding ? 6 : stride));
 
-            // Short negro
             gCtx.fillStyle = '#111318';
             gCtx.beginPath(); gCtx.roundRect(x - 18, torsoY + 26, 36, 16, 5); gCtx.fill();
 
-            // Jersey azul marino/negro con detalles cian
             gCtx.fillStyle = '#0b1b33';
             gCtx.beginPath(); gCtx.roundRect(x - 22, torsoY, 44, 34, 8); gCtx.fill();
             gCtx.strokeStyle = '#22d3ee'; gCtx.lineWidth = 1.6; gCtx.stroke();
@@ -1226,16 +1156,13 @@ Feliz Navidad ✨`;
             gCtx.fillRect(x - 21, torsoY + 3, 12, 5);
             gCtx.fillRect(x + 9, torsoY + 3, 12, 5);
 
-            // Listón de medalla dorada al cuello
             gCtx.strokeStyle = '#b91c1c'; gCtx.lineWidth = 3;
             gCtx.beginPath(); gCtx.moveTo(x - 8, torsoY); gCtx.lineTo(x + 8, torsoY); gCtx.stroke();
 
-            // Número 33 en la espalda
             gCtx.fillStyle = '#f8fafc'; gCtx.font = 'bold 18px "Inter", sans-serif';
             gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
             gCtx.fillText('33', x, torsoY + 21);
 
-            // Mangas de compresión azules + guantes negros
             gCtx.strokeStyle = '#0ea5e9'; gCtx.lineWidth = 7.5;
             gCtx.beginPath(); gCtx.moveTo(x - 22, torsoY + 8); gCtx.lineTo(x - 30, torsoY + 22 - stride * 0.65); gCtx.stroke();
             gCtx.beginPath(); gCtx.moveTo(x + 22, torsoY + 8); gCtx.lineTo(x + 30, torsoY + 20); gCtx.stroke();
@@ -1243,7 +1170,6 @@ Feliz Navidad ✨`;
             gCtx.beginPath(); gCtx.arc(x - 30, torsoY + 23 - stride * 0.65, 4.5, 0, Math.PI * 2); gCtx.fill();
             gCtx.beginPath(); gCtx.arc(x + 30, torsoY + 21, 4.5, 0, Math.PI * 2); gCtx.fill();
 
-            // Balón de rugby blanco con líneas azul/negro
             gCtx.save();
             gCtx.translate(x + 28, torsoY + 20); gCtx.rotate(0.45);
             gCtx.fillStyle = '#f8fafc'; gCtx.beginPath(); gCtx.ellipse(0, 0, 12.5, 7.8, 0, 0, Math.PI * 2); gCtx.fill();
@@ -1252,7 +1178,6 @@ Feliz Navidad ✨`;
             gCtx.beginPath(); gCtx.moveTo(-7, 0); gCtx.lineTo(7, 0); gCtx.stroke();
             gCtx.restore();
 
-            // Cabeza y cabello chino negro
             const headY = torsoY - 14;
             gCtx.fillStyle = '#c68642'; gCtx.beginPath(); gCtx.arc(x, headY, 13, 0, Math.PI * 2); gCtx.fill();
             gCtx.fillStyle = '#141110';
@@ -1434,267 +1359,262 @@ Feliz Navidad ✨`;
         }
 
         /* =====================================================================
-           3. EL EXPRESO DE NAVIDAD (BOLETO -> TREN -> POSTALES -> POLO NORTE)
+           3. EL EXPRESO POLAR 3D (4 FOTOS EN RAÍZ + POLO NORTE)
         ===================================================================== */
-        let ticketPunched = false;
-        let activeWagonIdx = 0;
-        let activePhotoIdx = 0;
-        let visitedWagons = new Set([0]);
-        let autoTripInterval = null;
+        const VAGONES = [
+            {
+                id: 'cancha', codigo: 'Vagón 01', titulo: 'Cancha', xPos: 2.2, acento: 0x2b7de9,
+                postales: [
+                    { tipo: 'comparador', titulo: 'Carrera Universitaria', fotoReal: './foto1.jpg', fotoIlustrada: './foto1.jpg', pie: 'Compara tu foto real con la versión animada de cabello rizado.', reversoTitulo: 'Constancia', reversoNota: 'En la cancha y en cada meta, tu disciplina siempre inspira.' },
+                    { tipo: 'foto', titulo: '8:38 a.m. con medalla', src: './foto2.jpg', pie: 'Mañanas frías, pero la mejor energía.', reversoTitulo: 'Madrugadas', reversoNota: 'Gracias por hacer que correr temprano valga la pena.' }
+                ]
+            },
+            {
+                id: 'rutas', codigo: 'Vagón 02', titulo: 'Rutas', xPos: -5.4, acento: 0x6c1d2f,
+                postales: [
+                    { tipo: 'foto', titulo: 'Carrera con causa 5 Km', src: './foto3.jpg', pie: 'Otra ruta juntos, otra medalla.', reversoTitulo: 'Ritmo', reversoNota: 'Por muchas carreras más compartiendo el paso.' }
+                ]
+            },
+            {
+                id: 'risas', codigo: 'Vagón 03', titulo: 'Risas', xPos: -13.0, acento: 0xd4a64a,
+                postales: [
+                    { tipo: 'foto', titulo: 'Día de pista', src: './foto4.jpg', pie: 'Sol, motores y buena compañía.', reversoTitulo: 'Improvisar', reversoNota: 'Los mejores planes siempre salen sin guion.' }
+                ]
+            },
+            {
+                id: 'futuro', codigo: 'Vagón 04', titulo: 'Lo que viene', xPos: -20.6, acento: 0x8f2035,
+                postales: [
+                    { tipo: 'foto', titulo: 'En el espejo', src: './foto4.jpg', pie: 'Sin prisa, disfrutando el camino.', reversoTitulo: '2027', reversoNota: 'Que el próximo año traiga aún más rutas por recorrer.' }
+                ]
+            }
+        ];
 
-        function punchTicket() {
-            if (ticketPunched) return;
-            ticketPunched = true;
-            document.getElementById('goldenTicketCard').classList.add('punched');
-            document.getElementById('ticketCtaText').textContent = '¡Boleto perforado! Abordando...';
-            playTrainWhistle();
-            launchConfetti(22);
-            showToast('¡Todos a bordo de El Expreso! 🚂');
-            setTimeout(() => {
-                const gate = document.getElementById('ticketGate');
-                gate.style.opacity = '0';
-                setTimeout(() => {
-                    gate.classList.add('hidden');
-                    document.getElementById('trainScene').classList.remove('hidden');
-                    renderTrain();
-                }, 480);
-            }, 700);
+        const AudioFX = {
+            ctx: null, enabled: true,
+            init() { if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) this.ctx = new C(); } if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); },
+            playWhistle() { if (!this.enabled) return; playTrainWhistle(); },
+            playBell() { if (!this.enabled) return; playSilverBellSound(); }
+        };
+
+        const state = { mode: 'ticket', currentStop: 0, currentPostcardIdx: 0, autoplay: false, autoplayTimer: null, dragActive: false, dragStartX: 0, camTargetX: 9.5, camTargetY: 4.2, camTargetZ: 15, lookTargetX: 6, lookTargetY: 2.2 };
+        let polarInitialized = false, renderer, scene, camera, trainGroup, bellGroup, smokeParticles = [], snowGeo, snowCount = 700, interactiveMeshes = [], bellSwing = 0;
+        const northPoleX = -32;
+
+        function resizePolar3D() {
+            const stage = document.getElementById('polar-3d-stage');
+            if (!renderer || !camera || !stage) return;
+            const w = Math.max(1, stage.clientWidth);
+            const h = Math.max(1, stage.clientHeight);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
         }
 
-        function renderTrain() {
-            const row = document.getElementById('trainTrackRow');
-            const wagonsHtml = WAGONS_DATA.map((w, idx) => {
-                const isActive = idx === activeWagonIdx;
-                return `
-                    <button onclick="selectWagon(${idx}, true)" class="wagon-card ${isActive ? 'active-wagon' : 'opacity-80 hover:opacity-100'} relative w-36 h-28 rounded-xl bg-gradient-to-b from-[#4a0b17] to-[#23050a] border-2 ${isActive ? 'border-dorado-claro' : 'border-dorado/40'} p-2.5 flex flex-col justify-between text-left shrink-0">
-                        <div class="flex justify-between items-center text-[10px] text-dorado-claro font-semibold">
-                            <span>${w.code}</span>
-                            <i class="fa-solid ${w.icon}"></i>
-                        </div>
-                        <div class="flex justify-center gap-2 my-1">
-                            <span class="w-7 h-7 rounded-md bg-gradient-to-br from-[#fef3c7] to-[#d97706] border border-dorado/80 shadow-[0_0_10px_rgba(253,230,138,0.65)] flex items-center justify-center text-xs">
-                                ${w.mascot ? '🧑‍🦱' : '✨'}
-                            </span>
-                            <span class="w-7 h-7 rounded-md bg-gradient-to-br from-[#fef3c7] to-[#d97706] border border-dorado/80 shadow-[0_0_10px_rgba(253,230,138,0.65)]"></span>
-                        </div>
-                        <p class="font-serif text-xs text-crema text-center font-semibold truncate">${w.name}</p>
-                        <!-- Ruedas -->
-                        <div class="flex justify-between px-2 -mb-4">
-                            <span class="w-4 h-4 rounded-full bg-zinc-900 border-2 border-dorado/70"></span>
-                            <span class="w-4 h-4 rounded-full bg-zinc-900 border-2 border-dorado/70"></span>
-                        </div>
-                    </button>
-                `;
-            }).join('');
+        function initPolar3DOnce() {
+            if (polarInitialized) return;
+            if (typeof THREE === 'undefined') { showToast('No cargó Three.js'); return; }
+            const stage = document.getElementById('polar-3d-stage');
+            const canvas3 = document.getElementById('scene-canvas');
+            try { renderer = new THREE.WebGLRenderer({ canvas: canvas3, antialias: true }); } catch (_) { showToast('WebGL no disponible'); return; }
+            polarInitialized = true;
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            resizePolar3D();
 
-            const locoHtml = `
-                <button onclick="openNorthPoleClosure()" class="relative w-40 h-32 rounded-r-2xl rounded-l-lg bg-gradient-to-b from-[#2c0910] to-[#120406] border-2 border-dorado p-3 flex flex-col justify-between shrink-0 hover:scale-[1.03] transition shadow-[0_0_24px_rgba(212,175,55,0.3)]" title="Ir al Polo Norte">
-                    <!-- Chimenea y humo -->
-                    <div class="absolute -top-6 right-7 w-5 h-7 bg-zinc-900 border border-dorado/60 rounded-t-sm">
-                        <div class="train-smoke w-6 h-6 -top-4 left-0"></div>
-                        <div class="train-smoke w-5 h-5 -top-5 left-1" style="animation-delay:0.9s;"></div>
-                    </div>
-                    <!-- Faro -->
-                    <div class="absolute right-0 top-10 w-3 h-7 bg-[#fff3c4] rounded-l-full shadow-[12px_0_30px_#fef08a]"></div>
-                    <div class="text-[10px] uppercase tracking-wider text-dorado-claro font-bold text-left">Locomotora #33</div>
-                    <div class="flex items-center justify-center text-dorado-claro text-2xl"><i class="fa-solid fa-bell"></i></div>
-                    <p class="text-[10px] text-crema/80 text-center">Tocar para Polo Norte</p>
-                    <div class="flex justify-between px-2 -mb-4">
-                        <span class="w-5 h-5 rounded-full bg-zinc-900 border-2 border-dorado"></span>
-                        <span class="w-5 h-5 rounded-full bg-zinc-900 border-2 border-dorado"></span>
-                    </div>
-                </button>
-            `;
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060b18);
+            scene.fog = new THREE.FogExp2(0x081024, 0.018);
+            camera = new THREE.PerspectiveCamera(48, Math.max(1, stage.clientWidth) / Math.max(1, stage.clientHeight), 0.1, 220);
+            camera.position.set(16, 7.5, 22);
 
-            row.innerHTML = wagonsHtml + locoHtml;
-            document.getElementById('activeWagonBtnLabel').textContent = WAGONS_DATA[activeWagonIdx].code;
+            scene.add(new THREE.AmbientLight(0x8aa8e8, 0.55));
+            const moonLight = new THREE.DirectionalLight(0xdce8ff, 0.9); moonLight.position.set(-15, 28, -20); scene.add(moonLight);
+            const moon = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfff5d6 })); moon.position.set(-18, 22, -55); scene.add(moon);
 
-            // Actualizar puntos luminosos del mapa de ruta
-            const dots = document.querySelectorAll('.route-dot');
-            dots.forEach((dot, i) => {
-                if (i === activeWagonIdx) {
-                    dot.className = 'route-dot relative z-10 w-6 h-6 rounded-full bg-dorado border-2 border-crema shadow-[0_0_12px_rgba(243,229,171,0.9)] transition';
-                } else if (visitedWagons.has(i)) {
-                    dot.className = 'route-dot relative z-10 w-5 h-5 rounded-full bg-dorado/70 border-2 border-dorado-claro transition';
-                } else {
-                    dot.className = 'route-dot relative z-10 w-5 h-5 rounded-full bg-vino-oscuro border-2 border-dorado/50 transition';
-                }
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 140), new THREE.MeshStandardMaterial({ color: 0xdce6f5, roughness: 0.9 }));
+            ground.rotation.x = -Math.PI / 2; ground.position.set(-12, 0, 0); scene.add(ground);
+
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d8, metalness: 0.8, roughness: 0.25 });
+            [-0.9, 0.9].forEach(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(120, 0.16, 0.14), railMat); r.position.set(-12, 0.18, z); scene.add(r); });
+
+            const pineMat = new THREE.MeshStandardMaterial({ color: 0x0f3b2e }), snowCap = new THREE.MeshStandardMaterial({ color: 0xeaf2ff });
+            for (let x = -54; x <= 26; x += 6) {
+                const g = new THREE.Group();
+                [0, 1.1, 2.1].forEach((y, i) => {
+                    const t = new THREE.Mesh(new THREE.ConeGeometry(1.5 - i * 0.3, 2, 7), pineMat); t.position.y = 1.9 + y; g.add(t);
+                    const c = new THREE.Mesh(new THREE.ConeGeometry(0.9 - i * 0.18, 0.7, 7), snowCap); c.position.y = 2.6 + y; g.add(c);
+                });
+                g.position.set(x, 0, -9 - Math.random() * 6); scene.add(g);
+            }
+
+            trainGroup = new THREE.Group(); scene.add(trainGroup);
+            const bodyDark = new THREE.MeshStandardMaterial({ color: 0x101725, metalness: 0.55, roughness: 0.38 });
+            const wineMat = new THREE.MeshStandardMaterial({ color: 0x610808, metalness: 0.35, roughness: 0.45 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a64a, metalness: 0.85, roughness: 0.22 });
+            const winGlow = new THREE.MeshBasicMaterial({ color: 0xffd57e });
+
+            const loco = new THREE.Group(); loco.position.set(9.8, 0, 0);
+            const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 4.4, 18), bodyDark); boiler.rotation.z = Math.PI / 2; boiler.position.set(1.1, 2.25, 0); loco.add(boiler);
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.9, 2.65), wineMat); cab.position.set(-2.0, 2.75, 0); loco.add(cab);
+            const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 1.45, 14), bodyDark); chimney.position.set(2.5, 3.7, 0); loco.add(chimney);
+            trainGroup.add(loco);
+
+            VAGONES.forEach((vag, idx) => {
+                const car = new THREE.Group(); car.position.set(vag.xPos, 0, 0);
+                const body = new THREE.Mesh(new THREE.BoxGeometry(6.1, 2.45, 2.45), wineMat); body.position.y = 2.38; body.userData = { type: 'wagon', stopIndex: idx + 1 }; interactiveMeshes.push(body); car.add(body);
+                const trim = new THREE.Mesh(new THREE.BoxGeometry(6.15, 0.14, 2.52), goldMat); trim.position.y = 1.45; car.add(trim);
+                [-2, -0.65, 0.65, 2].forEach(wx => { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1), winGlow); w.position.set(wx, 2.65, 1.24); w.userData = { type: 'wagon', stopIndex: idx + 1 }; interactiveMeshes.push(w); car.add(w); });
+                trainGroup.add(car);
             });
-            document.getElementById('routeProgressLine').style.width = `${(activeWagonIdx / 4) * 100}%`;
-        }
 
-        function selectWagon(idx, openAfter = false) {
-            activeWagonIdx = Math.max(0, Math.min(WAGONS_DATA.length - 1, idx));
-            visitedWagons.add(activeWagonIdx);
-            renderTrain();
-            if (openAfter) openWagonModal(activeWagonIdx);
-        }
+            const poleGroup = new THREE.Group(); poleGroup.position.set(northPoleX, 0, 0); scene.add(poleGroup);
+            const silverMat = new THREE.MeshStandardMaterial({ color: 0xe6edf7, metalness: 0.95, roughness: 0.15 });
+            bellGroup = new THREE.Group(); bellGroup.position.set(0, 4.2, 0);
+            const bellDome = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.15, 1.6, 24), silverMat); bellDome.position.y = -0.9; bellDome.userData = { type: 'bell' }; interactiveMeshes.push(bellDome); bellGroup.add(bellDome);
+            poleGroup.add(bellGroup);
 
-        function moveTrain(dir) {
-            const next = activeWagonIdx + dir;
-            if (next >= WAGONS_DATA.length) { openNorthPoleClosure(); return; }
-            selectWagon(next, false);
-        }
+            for (let i = 0; i < 20; i++) { const sm = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), new THREE.MeshBasicMaterial({ color: 0xdbe5f5, transparent: true, opacity: 0.35 })); sm.userData = { life: Math.random() * 4 }; scene.add(sm); smokeParticles.push(sm); }
 
-        function openWagonModal(idx) {
-            activeWagonIdx = idx;
-            activePhotoIdx = 0;
-            visitedWagons.add(idx);
-            renderTrain();
-            document.getElementById('northPoleClosure').classList.add('hidden');
-            const view = document.getElementById('wagonPostcardView');
-            view.classList.remove('hidden');
-            renderPostcard();
-            view.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+            snowGeo = new THREE.BufferGeometry();
+            const sp = new Float32Array(snowCount * 3);
+            for (let i = 0; i < snowCount; i++) { sp[i * 3] = (Math.random() - 0.5) * 95 - 10; sp[i * 3 + 1] = Math.random() * 34; sp[i * 3 + 2] = (Math.random() - 0.5) * 40 + 4; }
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+            scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, transparent: true, opacity: 0.88 })));
 
-        function renderPostcard() {
-            const wagon = WAGONS_DATA[activeWagonIdx];
-            const photo = wagon.photos[activePhotoIdx];
-            const saved = JSON.parse(localStorage.getItem('ray_expreso_fotos') || '{}');
+            const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+            canvas3.addEventListener('pointerdown', e => { if (state.mode !== 'postcard') { state.dragActive = true; state.dragStartX = e.clientX; } });
+            canvas3.addEventListener('pointermove', e => { if (!state.dragActive || state.mode !== 'train') return; const dx = e.clientX - state.dragStartX; state.dragStartX = e.clientX; stopAutoplay(); state.camTargetX = Math.max(northPoleX, Math.min(12, state.camTargetX - dx * 0.04)); state.lookTargetX = state.camTargetX; });
+            window.addEventListener('pointerup', e => {
+                const wasClick = state.dragActive && Math.abs(e.clientX - state.dragStartX) < 6; state.dragActive = false;
+                if (!wasClick || state.mode === 'ticket' || state.mode === 'postcard') return;
+                const rect = canvas3.getBoundingClientRect();
+                pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(interactiveMeshes, false);
+                if (hits.length) { const d = hits[0].object.userData; if (d.type === 'wagon') { stopAutoplay(); goToStop(d.stopIndex, true); } else if (d.type === 'bell') ringNorthPoleBell(); }
+            });
 
-            document.getElementById('pcWagonBadge').textContent = `${wagon.code} — ${wagon.name}`;
-            document.getElementById('pcPhotoTitle').textContent = photo.title;
-            document.getElementById('pcStepCounter').textContent = `${activePhotoIdx + 1} / ${wagon.photos.length}`;
-            document.getElementById('pcNote').textContent = `"${photo.note}"`;
-
-            const stdMedia = document.getElementById('pcStandardMedia');
-            const cmpMedia = document.getElementById('pcCompareMedia');
-
-            if (photo.isCompare) {
-                stdMedia.classList.add('hidden');
-                cmpMedia.classList.remove('hidden');
-            } else {
-                cmpMedia.classList.add('hidden');
-                stdMedia.classList.remove('hidden');
-                document.getElementById('pcMainImg').src = saved[photo.id] || `https://placehold.co/800x500/261015/f3e5ab?text=${encodeURIComponent(photo.title)}`;
-            }
-
-            const nextBtn = document.getElementById('pcNextBtn');
-            if (activePhotoIdx < wagon.photos.length - 1) {
-                nextBtn.innerHTML = 'Siguiente foto <i class="fa-solid fa-arrow-right"></i>';
-            } else if (activeWagonIdx < WAGONS_DATA.length - 1) {
-                nextBtn.innerHTML = 'Ir al siguiente vagón <i class="fa-solid fa-train"></i>';
-            } else {
-                nextBtn.innerHTML = 'Llegar al Polo Norte <i class="fa-solid fa-bell"></i>';
-            }
-        }
-
-        function nextPostcardPhoto() {
-            const wagon = WAGONS_DATA[activeWagonIdx];
-            if (activePhotoIdx < wagon.photos.length - 1) {
-                activePhotoIdx++;
-                renderPostcard();
-            } else if (activeWagonIdx < WAGONS_DATA.length - 1) {
-                openWagonModal(activeWagonIdx + 1);
-            } else {
-                openNorthPoleClosure();
-            }
-        }
-
-        function backToTrain() {
-            stopAutoTrip();
-            document.getElementById('wagonPostcardView').classList.add('hidden');
-        }
-
-        function uploadActivePostcardPhoto(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const photo = WAGONS_DATA[activeWagonIdx].photos[activePhotoIdx];
-            const reader = new FileReader();
-            reader.onload = ev => {
-                document.getElementById('pcMainImg').src = ev.target.result;
+            const clock = new THREE.Clock();
+            (function animate3D() {
+                requestAnimationFrame(animate3D);
+                if (!document.body.classList.contains('expreso-3d-active')) return;
                 try {
-                    const saved = JSON.parse(localStorage.getItem('ray_expreso_fotos') || '{}');
-                    saved[photo.id] = ev.target.result;
-                    localStorage.setItem('ray_expreso_fotos', JSON.stringify(saved));
-                } catch (e) {}
-                showToast('¡Foto guardada en este vagón!');
-            };
-            reader.readAsDataURL(file);
+                    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+                    camera.position.x += (state.camTargetX - camera.position.x) * 0.06;
+                    camera.position.y += (state.camTargetY - camera.position.y) * 0.06;
+                    camera.position.z += (state.camTargetZ - camera.position.z) * 0.06;
+                    camera.lookAt(state.lookTargetX, state.lookTargetY, 0);
+                    trainGroup.position.y = Math.sin(t * 2.2) * 0.025;
+                    if (bellSwing > 0.002) { bellGroup.rotation.z = Math.sin(t * 14) * bellSwing; bellSwing *= 0.965; } else bellGroup.rotation.z = Math.sin(t * 1.4) * 0.04;
+                    smokeParticles.forEach((p, i) => { p.userData.life += dt * 1.1; if (p.userData.life > 4) p.userData.life = 0; const l = p.userData.life; p.position.set(12.3 - l * 1.6, 4.5 + l * 1.25, Math.sin(t + i) * 0.25); p.scale.setScalar(0.5 + l * 0.45); });
+                    const pos = snowGeo.attributes.position;
+                    for (let i = 0; i < snowCount; i++) { let y = pos.getY(i) - dt * 2; if (y < 0) y = 34; pos.setY(i, y); }
+                    pos.needsUpdate = true;
+                    renderer.render(scene, camera);
+                } catch (_) {}
+            })();
         }
 
-        function moveCompareSlider(val) {
-            document.getElementById('baAfterWrap').style.clipPath = `inset(0 0 0 ${val}%)`;
-            document.getElementById('baHandle').style.left = `${val}%`;
-        }
-
-        function updateCompareImage(which, event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                if (which === 'before') document.getElementById('baBeforeImg').src = ev.target.result;
-                else document.getElementById('baAfterImg').src = ev.target.result;
-                showToast('Imagen comparativa actualizada');
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function toggleAutoTrip() {
-            if (autoTripInterval) {
-                stopAutoTrip();
-                return;
+        const stopLabels = ['Locomotora', 'Vagón 01', 'Vagón 02', 'Vagón 03', 'Vagón 04', 'Polo Norte'];
+        function renderRouteDots() {
+            const c = document.getElementById('route-dots'); c.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `w-3.5 h-3.5 rounded-full border-2 transition ${i === state.currentStop ? 'bg-amber-300 border-white scale-125' : 'bg-[#0e1933] border-amber-200/40'}`;
+                b.title = stopLabels[i]; b.onclick = () => { stopAutoplay(); goToStop(i); }; c.appendChild(b);
             }
-            const btn = document.getElementById('autoTripBtn');
-            btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pausar viaje automático</span>';
-            btn.classList.add('bg-dorado', 'text-vino-oscuro');
-            openWagonModal(activeWagonIdx);
-            autoTripInterval = setInterval(() => {
-                const wagon = WAGONS_DATA[activeWagonIdx];
-                if (activePhotoIdx < wagon.photos.length - 1) {
-                    activePhotoIdx++;
-                    renderPostcard();
-                } else if (activeWagonIdx < WAGONS_DATA.length - 1) {
-                    openWagonModal(activeWagonIdx + 1);
-                } else {
-                    stopAutoTrip();
-                    openNorthPoleClosure();
-                }
-            }, 3400);
+            document.getElementById('route-progress-fill').style.width = (state.currentStop / 5) * 84 + '%';
         }
 
-        function stopAutoTrip() {
-            if (autoTripInterval) {
-                clearInterval(autoTripInterval);
-                autoTripInterval = null;
-            }
-            const btn = document.getElementById('autoTripBtn');
-            btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Modo viaje automático</span>';
-            btn.classList.remove('bg-dorado', 'text-vino-oscuro');
+        function goToStop(idx, openModal = false) {
+            state.currentStop = Math.max(0, Math.min(5, idx)); renderRouteDots();
+            const isPole = state.currentStop === 5;
+            document.getElementById('northpole-hud').classList.toggle('hidden', !isPole);
+            document.getElementById('train-hud').classList.toggle('hidden', isPole);
+            if (state.currentStop === 0) { state.mode = 'train'; state.camTargetX = 9.5; state.camTargetZ = 15; state.lookTargetX = 6; document.getElementById('hud-wagon-code').textContent = 'Locomotora'; document.getElementById('hud-wagon-title').textContent = 'Expreso Polar en marcha'; }
+            else if (!isPole) { const v = VAGONES[state.currentStop - 1]; state.mode = 'train'; state.camTargetX = v.xPos; state.camTargetZ = 10.6; state.lookTargetX = v.xPos; document.getElementById('hud-wagon-code').textContent = v.codigo; document.getElementById('hud-wagon-title').textContent = v.titulo; if (openModal) openPostcards(state.currentStop - 1); }
+            else { state.mode = 'northpole'; state.camTargetX = northPoleX; state.camTargetZ = 10.2; state.lookTargetX = northPoleX; }
         }
 
-        function openNorthPoleClosure() {
-            stopAutoTrip();
-            document.getElementById('wagonPostcardView').classList.add('hidden');
-            const closure = document.getElementById('northPoleClosure');
-            closure.classList.remove('hidden');
-            closure.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        function openPostcards(wIdx) {
+            state.mode = 'postcard'; state.currentPostcardIdx = 0; state.camTargetZ = 7.4;
+            const v = VAGONES[wIdx];
+            document.getElementById('pc-wagon-badge').textContent = v.codigo; document.getElementById('pc-wagon-title').textContent = v.titulo;
+            document.getElementById('postcard-overlay').classList.remove('hidden'); renderPostcard(wIdx, 0);
         }
 
-        function serveHotChocolate() {
-            document.getElementById('chocolateMug').classList.add('steam-active');
-            document.getElementById('chocolateMsg').classList.remove('hidden');
-            snowIntensity = 1.6;
-            showToast('☕ Chocolate caliente servido');
-            if (bgAudio.src && bgAudio.paused) {
-                bgAudio.play().then(() => playPauseIcon.className = 'fa-solid fa-pause').catch(() => {});
+        function renderPostcard(wIdx, pIdx) {
+            const v = VAGONES[wIdx], pc = v.postales[pIdx];
+            document.getElementById('postcard-card').classList.remove('flipped');
+            document.getElementById('pc-counter').textContent = `Postal ${pIdx + 1} / ${v.postales.length}`;
+            document.getElementById('pc-title').textContent = pc.titulo; document.getElementById('pc-caption').textContent = pc.pie;
+            document.getElementById('pc-back-title').textContent = pc.reversoTitulo; document.getElementById('pc-back-note').textContent = pc.reversoNota;
+            const slot = document.getElementById('pc-media-slot');
+            const fallback = `<div class="w-full h-full flex items-center justify-center text-xs text-amber-200/80 p-4 text-center">Foto no disponible</div>`;
+            if (pc.tipo === 'comparador') {
+                slot.innerHTML = `<div class="compare-container w-full h-full"><img src="${pc.fotoIlustrada}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, "\\'")}'" /><div class="compare-overlay" id="cmp-ov"><img src="${pc.fotoReal}" class="w-full h-full object-cover" /></div><div class="compare-handle" id="cmp-hd"><div class="compare-knob">↔</div></div><input type="range" min="5" max="95" value="50" class="compare-range" id="cmp-rg" /></div>`;
+                const rg = document.getElementById('cmp-rg'); rg.oninput = e => { document.getElementById('cmp-ov').style.width = e.target.value + '%'; document.getElementById('cmp-hd').style.left = e.target.value + '%'; };
+            } else {
+                slot.innerHTML = `<img src="${pc.src}" alt="${pc.titulo}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, "\\'")}'" />`;
             }
         }
 
-        function ringSilverBell() {
-            const bell = document.getElementById('silverBellIcon');
-            bell.classList.remove('ringing'); void bell.offsetWidth; bell.classList.add('ringing');
-            playSilverBellSound();
-            launchConfetti(60);
-            showToast('🔔 ¡La campana suena para los que creen!');
-            setTimeout(() => unlockAndGoToLetter(), 1300);
+        function closePostcards() { document.getElementById('postcard-overlay').classList.add('hidden'); state.mode = 'train'; state.camTargetZ = 10.6; }
+        function stopAutoplay() { state.autoplay = false; clearInterval(state.autoplayTimer); document.getElementById('autoplay-dot').className = 'inline-block w-2 h-2 rounded-full bg-slate-400 mr-1'; }
+        function toggleAutoplay() {
+            state.autoplay = !state.autoplay;
+            document.getElementById('autoplay-dot').className = state.autoplay ? 'inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1' : 'inline-block w-2 h-2 rounded-full bg-slate-400 mr-1';
+            if (state.autoplay) state.autoplayTimer = setInterval(() => { if (state.currentStop < 5) goToStop(state.currentStop + 1); else stopAutoplay(); }, 3800);
+            else clearInterval(state.autoplayTimer);
         }
 
-        function unlockAndGoToLetter() {
-            switchSection('carta');
-            if (!isEnvelopeOpen) toggleEnvelope();
-        }
+        const ticketEl = document.getElementById('golden-ticket');
+        document.getElementById('ticket-screen').addEventListener('pointermove', e => { if (state.mode !== 'ticket') return; const r = ticketEl.getBoundingClientRect(); ticketEl.style.transform = `rotateY(${((e.clientX - (r.left + r.width / 2)) / r.width) * 14}deg) rotateX(${-((e.clientY - (r.top + r.height / 2)) / r.height) * 12}deg)`; });
+        document.getElementById('btn-punch').addEventListener('click', e => {
+            AudioFX.playWhistle(); const r = e.currentTarget.getBoundingClientRect(); burstSparks(r.left + r.width / 2, r.top + r.height / 2, 28); ticketEl.classList.add('punched');
+            setTimeout(() => { document.getElementById('ticket-screen').classList.add('hidden'); document.getElementById('btn-autoplay').classList.remove('hidden'); document.getElementById('train-hud').classList.remove('hidden'); goToStop(0); }, 650);
+        });
+        document.getElementById('btn-audio').addEventListener('click', () => { AudioFX.enabled = !AudioFX.enabled; document.getElementById('audio-icon').textContent = AudioFX.enabled ? '🔊' : '🔇'; });
+        document.getElementById('btn-autoplay').addEventListener('click', toggleAutoplay);
+        document.getElementById('btn-prev').addEventListener('click', () => { stopAutoplay(); goToStop(state.currentStop - 1); });
+        document.getElementById('btn-next').addEventListener('click', () => { stopAutoplay(); goToStop(state.currentStop + 1); });
+        document.getElementById('btn-open-wagon').addEventListener('click', () => { stopAutoplay(); if (state.currentStop === 0) goToStop(1, true); else if (state.currentStop <= 4) openPostcards(state.currentStop - 1); });
+        document.getElementById('btn-flip-front').addEventListener('click', () => document.getElementById('postcard-card').classList.add('flipped'));
+        document.getElementById('btn-flip-back').addEventListener('click', () => document.getElementById('postcard-card').classList.remove('flipped'));
+        document.getElementById('btn-back-train').addEventListener('click', closePostcards);
+        document.getElementById('btn-prev-pc').addEventListener('click', () => { if (state.currentPostcardIdx > 0) renderPostcard(state.currentStop - 1, --state.currentPostcardIdx); });
+        document.getElementById('btn-next-pc').addEventListener('click', () => {
+            const wIdx = state.currentStop - 1, v = VAGONES[wIdx];
+            if (state.currentPostcardIdx < v.postales.length - 1) renderPostcard(wIdx, ++state.currentPostcardIdx);
+            else if (wIdx < VAGONES.length - 1) { closePostcards(); goToStop(state.currentStop + 1, true); }
+            else { closePostcards(); goToStop(5); }
+        });
+
+        function ringNorthPoleBell() { AudioFX.playBell(); bellSwing = 0.55; launchConfetti(45); setTimeout(() => document.getElementById('letter-modal').classList.remove('hidden'), 400); }
+        document.getElementById('btn-ring-bell').addEventListener('click', ringNorthPoleBell);
+        document.getElementById('btn-ring-again').addEventListener('click', () => { AudioFX.playBell(); bellSwing = 0.55; });
+        document.getElementById('btn-return-from-pole').addEventListener('click', () => goToStop(1));
+        document.getElementById('btn-reboard').addEventListener('click', () => { document.getElementById('letter-modal').classList.add('hidden'); goToStop(0); });
+
+        const steamLayer = document.getElementById('steam-layer');
+        for (let i = 0; i < 8; i++) { const p = document.createElement('div'); p.className = 'steam-puff'; p.style.left = `${8 + i * 11}%`; p.style.animationDelay = `${i * 0.65}s`; steamLayer.appendChild(p); }
+        let cocoaActive = false;
+        document.getElementById('btn-cocoa').addEventListener('click', e => {
+            cocoaActive = !cocoaActive;
+            steamLayer.classList.toggle('active', cocoaActive);
+            document.getElementById('chocoSteamPhrase').classList.toggle('hidden', !cocoaActive);
+            document.getElementById('chocoCoupon').classList.toggle('hidden', !cocoaActive);
+            document.getElementById('chocoTrackBadge').classList.toggle('hidden', !cocoaActive);
+            const audio = document.getElementById('chocoAudio');
+            if (cocoaActive) {
+                if (audio && audio.dataset.missing !== '1') { audio.volume = 0.65; audio.play().catch(() => showToast('Toca de nuevo para iniciar el audio')); }
+                e.currentTarget.textContent = '☕ Apagar vapor';
+            } else {
+                if (audio && !audio.paused) audio.pause();
+                e.currentTarget.textContent = '☕ Servir chocolate caliente';
+            }
+        });
+
+        renderRouteDots();
 
         /* =====================================================================
            4. CARTA DE NAVIDAD
@@ -1738,6 +1658,11 @@ Feliz Navidad ✨`;
             showToast('¡Carta guardada con éxito!');
         }
 
+        function unlockAndGoToLetter() {
+            switchSection('carta');
+            if (!isEnvelopeOpen) toggleEnvelope();
+        }
+
         /* =====================================================================
            5. REPRODUCTOR DE MÚSICA
         ===================================================================== */
@@ -1770,4 +1695,3 @@ Feliz Navidad ✨`;
         }
     </script>
 </body>
-</html>
