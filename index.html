@@ -785,6 +785,7 @@ Feliz Navidad ✨`;
                 requestAnimationFrame(() => {
                     initPolar3DOnce();
                     resizePolar3D();
+                    setTimeout(resizePolar3D, 180);
                 });
             } else {
                 document.body.classList.remove('expreso-3d-active');
